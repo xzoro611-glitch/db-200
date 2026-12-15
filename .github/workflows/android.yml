@@ -35,13 +35,14 @@ jobs:
         run: cargo binstall dioxus-cli --no-confirm
 
       - name: Build app
-        run: dx bundle --platform android --release
+        run: dx build --platform android
+
+      - name: Show built files
+        run: find target -name ".apk" -o -name ".aab"
 
       - name: Save the app file
         uses: actions/upload-artifact@v4
         with:
           name: loudroom-android
-          path: |
-            target/dx/*/.apk
-            target/dx/*/.aab
+          path: target/*/.apk
           if-no-files-found: error
