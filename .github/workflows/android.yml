@@ -37,12 +37,22 @@ jobs:
       - name: Build app
         run: dx build --platform android
 
-      - name: Show built files
-        run: find target -name ".apk" -o -name ".aab"
+      - name: Package APK
+        run: |
+          GRADLEW=$(find target -name gradlew | head -1)
+          echo "gradlew: $GRADLEW"
+          if [ -n "$GRADLEW" ]; then
+            cd "$(dirname "$GRADLEW")"
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            find target/dx -maxdepth 6 | head -80
+            exit 1
+          fi
 
       - name: Save the app file
         uses: actions/upload-artifact@v4
         with:
           name: loudroom-android
-          path: target/*/.apk
+          path: target/**/*.apk
           if-no-files-found: error
