@@ -21,6 +21,8 @@ jobs:
           java-version: "17"
 
       - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
 
       - name: Install Android NDK
         run: |
@@ -40,6 +42,6 @@ jobs:
         with:
           name: loudroom-android
           path: |
-            target/dx/**/*.apk
-            target/dx/**/*.aab
+            target/dx/*/.apk
+            target/dx/*/.aab
           if-no-files-found: error
