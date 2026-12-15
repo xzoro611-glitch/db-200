@@ -13,7 +13,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi
 
       - uses: actions/setup-java@v4
         with:
@@ -34,25 +34,36 @@ jobs:
       - name: Install Dioxus CLI
         run: cargo binstall dioxus-cli --no-confirm
 
-      - name: Build app
-        run: dx build --platform android
-
-      - name: Package APK
+      - name: Build 64-bit app (arm64)
         run: |
+          dx build --platform android
           GRADLEW=$(find target -name gradlew | head -1)
-          echo "gradlew: $GRADLEW"
-          if [ -n "$GRADLEW" ]; then
-            cd "$(dirname "$GRADLEW")"
-            chmod +x gradlew
-            ./gradlew assembleDebug
-          else
-            find target/dx -maxdepth 6 | head -80
-            exit 1
-          fi
+          cd "$(dirname "$GRADLEW")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          mkdir -p "$GITHUB_WORKSPACE/apks"
+          cp "$(find . -name app-debug.apk | head -1)" "$GITHUB_WORKSPACE/apks/loudroom-arm64.apk"
 
-      - name: Save the app file
+      - name: Build 32-bit app (armv7)
+        continue-on-error: true
+        run: |
+          dx build --platform android --target armv7-linux-androideabi
+          GRADLEW=$(find target -name gradlew | head -1)
+          cd "$(dirname "$GRADLEW")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp "$(find . -name app-debug.apk | head -1)" "$GITHUB_WORKSPACE/apks/loudroom-armv7.apk"
+
+      - name: Check APK contents
+        run: |
+          for f in apks/*.apk; do
+            echo "== $f"
+            unzip -l "$f" | grep "lib/" || true
+          done
+
+      - name: Save the app files
         uses: actions/upload-artifact@v4
         with:
           name: loudroom-android
-          path: target/**/*.apk
+          path: apks/*.apk
           if-no-files-found: error
